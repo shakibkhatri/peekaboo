@@ -37,6 +37,7 @@ import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCAction
 import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.readValue
 import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
 import platform.AVFoundation.AVAuthorizationStatusAuthorized
@@ -538,7 +539,7 @@ private fun BoxScope.RealDeviceCamera(
     }
 }
 
-@OptIn(ExperimentalForeignApi::class)
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 @Composable
 private fun RealDeviceCamera(
     state: PeekabooCameraState,
@@ -608,9 +609,8 @@ private fun RealDeviceCamera(
             AVCaptureVideoPreviewLayer(session = captureSession)
         }
 
-    // Update captureSession with new camera configuration whenever isFrontCamera changed.
+    // Update captureSession with new camera configuration whenever cameraMode changes
     LaunchedEffect(state.cameraMode) {
-        val dispatchGroup = dispatch_group_create()
         captureSession.beginConfiguration()
         captureSession.inputs.forEach { captureSession.removeInput(it as AVCaptureInput) }
 
@@ -631,14 +631,14 @@ private fun RealDeviceCamera(
 
         captureSession.commitConfiguration()
 
-        dispatch_group_enter(dispatchGroup)
-        dispatch_async(queue) {
-            captureSession.startRunning()
-            dispatch_group_leave(dispatchGroup)
-        }
-
-        dispatch_group_notify(dispatchGroup, dispatch_get_main_queue()) {
-            state.onCameraReady()
+        // Only start if not already running
+        if (!captureSession.running) {
+            dispatch_async(queue) {
+                captureSession.startRunning()
+                dispatch_async(dispatch_get_main_queue()) {
+                    state.onCameraReady()
+                }
+            }
         }
     }
 
@@ -654,8 +654,23 @@ private fun RealDeviceCamera(
             name = notificationName,
             `object` = null,
         )
+
+        // Start the session once on creation
+        dispatch_async(queue) {
+            captureSession.startRunning()
+            dispatch_async(dispatch_get_main_queue()) {
+                state.onCameraReady()
+            }
+        }
+
         onDispose {
             state.triggerCaptureAnchor = null
+
+            // Stop session on dispose
+            dispatch_async(queue) {
+                captureSession.stopRunning()
+            }
+
             NSNotificationCenter.defaultCenter.removeObserver(
                 observer = listener,
                 name = notificationName,
@@ -664,30 +679,25 @@ private fun RealDeviceCamera(
         }
     }
 
+    // Updated UIKitView without onResize - use custom UIView subclass instead
     UIKitView(
         modifier = modifier,
         background = Color.Black,
         factory = {
-            val dispatchGroup = dispatch_group_create()
-            val cameraContainer = UIView()
-            cameraContainer.layer.addSublayer(cameraPreviewLayer)
-            cameraPreviewLayer.videoGravity = AVLayerVideoGravityResizeAspectFill
-            dispatch_group_enter(dispatchGroup)
-            dispatch_async(queue) {
-                captureSession.startRunning()
-                dispatch_group_leave(dispatchGroup)
+            object : UIView(frame = platform.CoreGraphics.CGRectZero.readValue()) {
+                init {
+                    layer.addSublayer(cameraPreviewLayer)
+                    cameraPreviewLayer.videoGravity = AVLayerVideoGravityResizeAspectFill
+                }
+
+                override fun layoutSubviews() {
+                    super.layoutSubviews()
+                    CATransaction.begin()
+                    CATransaction.setValue(true, kCATransactionDisableActions)
+                    cameraPreviewLayer.setFrame(this.bounds)
+                    CATransaction.commit()
+                }
             }
-            dispatch_group_notify(dispatchGroup, dispatch_get_main_queue()) {
-                state.onCameraReady()
-            }
-            cameraContainer
-        },
-        onResize = { view: UIView, rect: CValue<CGRect> ->
-            CATransaction.begin()
-            CATransaction.setValue(true, kCATransactionDisableActions)
-            view.layer.setFrame(rect)
-            cameraPreviewLayer.setFrame(rect)
-            CATransaction.commit()
         },
     )
 }
@@ -731,6 +741,10 @@ class OrientationListener(
 class CameraFrameAnalyzerDelegate(
     private val onFrame: ((frame: ByteArray) -> Unit)?,
 ) : NSObject(), AVCaptureVideoDataOutputSampleBufferDelegateProtocol {
+
+    private var frameCount = 0
+    private val FRAME_SKIP = 10 // Process every 10th frame to reduce load
+
     @OptIn(ExperimentalForeignApi::class)
     override fun captureOutput(
         output: AVCaptureOutput,
@@ -739,17 +753,60 @@ class CameraFrameAnalyzerDelegate(
     ) {
         if (onFrame == null) return
 
+        // Skip frames to reduce memory pressure
+        frameCount++
+        if (frameCount % FRAME_SKIP != 0) return
+
         val pixelBuffer = CMSampleBufferGetImageBuffer(didOutputSampleBuffer) ?: return
+
+        // Convert to CIImage, then to UIImage, then to JPEG
         val ciImage = CIImage.imageWithCVPixelBuffer(pixelBuffer)
         val context = CIContext()
         val cgImage = context.createCGImage(ciImage, fromRect = ciImage.extent) ?: return
-        val uiImage = UIImage(cGImage = cgImage)
-        val pngData: NSData? = UIImagePNGRepresentation(uiImage)
 
-        val bytes: ByteArray? = pngData?.toByteArray()
+        // Create UIImage from CGImage
+        var uiImage = UIImage(cGImage = cgImage)
+
+        // Scale down to reduce memory usage - very important for real-time frames!
+        uiImage = scaleImage(uiImage, maxDimension = 640.0) // Small size for frame analysis
+
+        // Convert to JPEG with low quality for frame analysis (high compression)
+        val jpegData = platform.UIKit.UIImageJPEGRepresentation(uiImage, 0.5) // 50% quality
+
+        val bytes: ByteArray? = jpegData?.toByteArray()
         if (bytes != null) {
             onFrame.invoke(bytes)
         }
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    private fun scaleImage(image: UIImage, maxDimension: Double): UIImage {
+        val size = image.size
+        val width = size.useContents { width }
+        val height = size.useContents { height }
+
+        // If already small enough, return original
+        if (width <= maxDimension && height <= maxDimension) {
+            return image
+        }
+
+        // Calculate new size maintaining aspect ratio
+        val scale = maxDimension / maxOf(width, height)
+        val newWidth = width * scale
+        val newHeight = height * scale
+
+        UIGraphicsBeginImageContextWithOptions(
+            platform.CoreGraphics.CGSizeMake(newWidth, newHeight),
+            false,
+            1.0
+        )
+        image.drawInRect(
+            CGRectMake(0.0, 0.0, newWidth, newHeight)
+        )
+        val scaledImage = UIGraphicsGetImageFromCurrentImageContext()
+        UIGraphicsEndImageContext()
+
+        return scaledImage ?: image
     }
 }
 
@@ -767,6 +824,8 @@ class PhotoCaptureDelegate(
         val photoData = didFinishProcessingPhoto.fileDataRepresentation()
         if (photoData != null) {
             var uiImage = UIImage(photoData)
+
+            // Normalize orientation if needed
             if (uiImage.imageOrientation != UIImageOrientation.UIImageOrientationUp) {
                 UIGraphicsBeginImageContextWithOptions(
                     uiImage.size,
@@ -785,11 +844,46 @@ class PhotoCaptureDelegate(
                 UIGraphicsEndImageContext()
                 uiImage = normalizedImage!!
             }
-            val imageData = UIImagePNGRepresentation(uiImage)
+
+            // Scale down image to reduce memory usage
+            val scaledImage = scaleImageIfNeeded(uiImage, maxDimension = 2048.0)
+
+            // Use JPEG with compression instead of PNG
+            val imageData = platform.UIKit.UIImageJPEGRepresentation(scaledImage, 0.8) // 80% quality
             val byteArray: ByteArray? = imageData?.toByteArray()
             onCapture(byteArray)
         }
         onCaptureEnd()
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    private fun scaleImageIfNeeded(image: UIImage, maxDimension: Double): UIImage {
+        val size = image.size
+        val width = size.useContents { width }
+        val height = size.useContents { height }
+
+        // If image is already smaller than max, return original
+        if (width <= maxDimension && height <= maxDimension) {
+            return image
+        }
+
+        // Calculate new size maintaining aspect ratio
+        val scale = maxDimension / maxOf(width, height)
+        val newWidth = width * scale
+        val newHeight = height * scale
+
+        UIGraphicsBeginImageContextWithOptions(
+            platform.CoreGraphics.CGSizeMake(newWidth, newHeight),
+            false,
+            1.0 // Use 1.0 scale instead of device scale to save memory
+        )
+        image.drawInRect(
+            CGRectMake(0.0, 0.0, newWidth, newHeight)
+        )
+        val scaledImage = UIGraphicsGetImageFromCurrentImageContext()
+        UIGraphicsEndImageContext()
+
+        return scaledImage!!
     }
 }
 

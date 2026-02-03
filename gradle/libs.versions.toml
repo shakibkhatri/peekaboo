@@ -1,28 +1,29 @@
 [versions]
-agp = "8.3.2"
-kotlin = "1.9.23"
-kotlinx-coroutines = "1.8.0"
-compose = "1.6.11"
+agp = "8.13.2"
+kotlin = "2.3.0"
+kotlinx-coroutines = "1.10.2"
+compose = "1.10.0"
 compose-compiler = "1.5.13"
-compose-ui = "1.6.7"
-compose-foundation = "1.6.7"
-compose-material3 = "1.2.1"
-androidx-activityCompose = "1.8.2"
-androidx-lifecycleViewmodelCompose = "2.7.0"
-androidx-annotation = "1.7.1"
+compose-ui = "1.10.2"
+compose-foundation = "1.10.2"
+compose-material3 = "1.4.0"
+components-resources = "1.9.3"
+androidx-activityCompose = "1.12.3"
+androidx-lifecycleViewmodelCompose = "2.10.0"
+androidx-annotation = "1.9.1"
 nexus-publish = "2.0.0"
-spotless = "6.25.0"
+spotless = "8.2.1"
 ktlint = "1.0.1"
 
 android-minSdk = "24"
-android-compileSdk = "34"
+android-compileSdk = "36"
 core-ktx = "1.12.0"
 junit = "4.13.2"
 androidx-test-ext-junit = "1.1.5"
 espresso-core = "3.5.1"
-appcompat = "1.6.1"
-material = "1.11.0"
-accompanist = "0.34.0"
+appcompat = "1.7.1"
+material = "1.13.0"
+accompanist = "0.37.3"
 camerax = "1.3.2"
 exifinterface = "1.3.7"
 multiplatform-paging = "3.3.0-alpha02-0.5.1"
@@ -59,5 +60,6 @@ androidApplication = { id = "com.android.application", version.ref = "agp" }
 androidLibrary = { id = "com.android.library", version.ref = "agp" }
 kotlinAndroid = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlinComposeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "compose" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
