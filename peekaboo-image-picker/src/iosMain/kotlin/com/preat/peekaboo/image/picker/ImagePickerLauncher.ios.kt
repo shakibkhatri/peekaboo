@@ -192,18 +192,20 @@ private fun createPHPickerViewController(
         PHPickerViewController(
             configuration =
                 when (selection) {
-                    is SelectionMode.Multiple ->
+                    is SelectionMode.Multiple -> {
                         PHPickerConfiguration().apply {
                             setSelectionLimit(selectionLimit = selection.maxSelection.toLong())
                             setFilter(filter = PHPickerFilter.imagesFilter)
                             setSelection(selection = PHPickerConfigurationSelectionOrdered)
                         }
-                    SelectionMode.Single ->
+                    }
+                    SelectionMode.Single -> {
                         PHPickerConfiguration().apply {
                             setSelectionLimit(selectionLimit = 1)
                             setFilter(filter = PHPickerFilter.imagesFilter)
                             setSelection(selection = PHPickerConfigurationSelectionOrdered)
                         }
+                    }
                 },
         )
     pickerViewController.delegate = delegate
@@ -220,22 +222,30 @@ private fun applyFilterToUIImage(
     val filteredCIImage =
         when (filterOptions) {
             FilterOptions.GrayScale -> {
-                CIFilter.filterWithName("CIPhotoEffectNoir")?.apply {
-                    setValue(ciImage, forKey = "inputImage")
-                }?.outputImage
+                CIFilter
+                    .filterWithName("CIPhotoEffectNoir")
+                    ?.apply {
+                        setValue(ciImage, forKey = "inputImage")
+                    }?.outputImage
             }
             FilterOptions.Sepia -> {
-                CIFilter.filterWithName("CISepiaTone")?.apply {
-                    setValue(ciImage, forKey = "inputImage")
-                    setValue(0.8, forKey = "inputIntensity")
-                }?.outputImage
+                CIFilter
+                    .filterWithName("CISepiaTone")
+                    ?.apply {
+                        setValue(ciImage, forKey = "inputImage")
+                        setValue(0.8, forKey = "inputIntensity")
+                    }?.outputImage
             }
             FilterOptions.Invert -> {
-                CIFilter.filterWithName("CIColorInvert")?.apply {
-                    setValue(ciImage, forKey = "inputImage")
-                }?.outputImage
+                CIFilter
+                    .filterWithName("CIColorInvert")
+                    ?.apply {
+                        setValue(ciImage, forKey = "inputImage")
+                    }?.outputImage
             }
-            FilterOptions.Default -> ciImage
+            FilterOptions.Default -> {
+                ciImage
+            }
         }
 
     val context = CIContext.contextWithOptions(null)

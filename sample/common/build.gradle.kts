@@ -20,6 +20,14 @@ plugins {
     alias(libs.plugins.kotlinComposeCompiler)
 }
 
+configurations.all {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "androidx.savedstate") {
+            useTarget("org.jetbrains.androidx.savedstate:savedstate:1.3.6")
+        }
+    }
+}
+
 kotlin {
     applyDefaultHierarchyTemplate()
     androidTarget {
@@ -41,6 +49,7 @@ kotlin {
         iosTarget.binaries.framework {
             baseName = "Common"
             isStatic = true
+            binaryOption("bundleId", "com.preat.peekaboo.sample.common")
         }
     }
 
@@ -53,13 +62,13 @@ kotlin {
 
         val commonMain by getting {
             dependencies {
-                api(compose.runtime)
-                api(compose.foundation)
-                api(compose.material)
-                api(compose.material3)
-                implementation(compose.materialIconsExtended)
+                api("org.jetbrains.compose.runtime:runtime:1.10.0")
+                api("org.jetbrains.compose.foundation:foundation:1.10.0")
+                api("org.jetbrains.compose.material:material:1.10.0")
+                api("org.jetbrains.compose.material3:material3:1.9.0")
+                implementation(libs.material.icons.extended)
                 @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
-                implementation(compose.components.resources)
+                implementation(libs.components.resources)
 
                 // peekaboo
                 implementation(projects.peekabooImagePicker)
@@ -75,12 +84,18 @@ kotlin {
 
 android {
     namespace = "com.preat.peekaboo.sample.common"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk =
+        libs.versions.android.compileSdk
+            .get()
+            .toInt()
     sourceSets["main"].res.srcDirs("src/androidMain/res")
     sourceSets["main"].resources.srcDirs("src/commonMain/resources")
 
     defaultConfig {
-        minSdk = libs.versions.android.minSdk.get().toInt()
+        minSdk =
+            libs.versions.android.minSdk
+                .get()
+                .toInt()
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

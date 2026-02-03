@@ -145,7 +145,8 @@ private fun CameraWithGrantedPermission(
         remember(state.onFrame) {
             state.onFrame?.let { onFrame ->
                 val analyzer =
-                    ImageAnalysis.Builder()
+                    ImageAnalysis
+                        .Builder()
                         .setTargetAspectRatio(AspectRatio.RATIO_4_3)
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                         .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)

@@ -86,17 +86,12 @@ import platform.CoreImage.createCGImage
 import platform.CoreMedia.CMSampleBufferGetImageBuffer
 import platform.CoreMedia.CMSampleBufferRef
 import platform.CoreMedia.kCMPixelFormat_32BGRA
-import platform.CoreVideo.CVPixelBufferGetBaseAddress
-import platform.CoreVideo.CVPixelBufferGetDataSize
-import platform.CoreVideo.CVPixelBufferLockBaseAddress
-import platform.CoreVideo.CVPixelBufferUnlockBaseAddress
 import platform.CoreVideo.kCVPixelBufferPixelFormatTypeKey
 import platform.Foundation.NSData
 import platform.Foundation.NSError
 import platform.Foundation.NSNotification
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSSelectorFromString
-import platform.Foundation.dataWithBytes
 import platform.QuartzCore.CATransaction
 import platform.QuartzCore.kCATransactionDisableActions
 import platform.UIKit.UIDevice
@@ -141,11 +136,9 @@ actual fun PeekabooCamera(
             AVAuthorizationStatusAuthorized -> {
                 cameraAccess = CameraAccess.Authorized
             }
-
             AVAuthorizationStatusDenied, AVAuthorizationStatusRestricted -> {
                 cameraAccess = CameraAccess.Denied
             }
-
             AVAuthorizationStatusNotDetermined -> {
                 AVCaptureDevice.requestAccessForMediaType(
                     mediaType = AVMediaTypeVideo,
@@ -166,13 +159,11 @@ actual fun PeekabooCamera(
             CameraAccess.Undefined -> {
                 // Waiting for the user to accept permission
             }
-
             CameraAccess.Denied -> {
                 Box(modifier = modifier) {
                     permissionDeniedContent()
                 }
             }
-
             CameraAccess.Authorized -> {
                 AuthorizedCamera(
                     state = state,
@@ -386,9 +377,11 @@ private fun BoxScope.RealDeviceCamera(
                 format = mapOf(pair = AVVideoCodecKey to AVVideoCodecTypeJPEG),
             )
         if (camera.position == AVCaptureDevicePositionFront) {
-            capturePhotoOutput.connectionWithMediaType(AVMediaTypeVideo)
+            capturePhotoOutput
+                .connectionWithMediaType(AVMediaTypeVideo)
                 ?.automaticallyAdjustsVideoMirroring = false
-            capturePhotoOutput.connectionWithMediaType(AVMediaTypeVideo)
+            capturePhotoOutput
+                .connectionWithMediaType(AVMediaTypeVideo)
                 ?.videoMirrored = true
         }
         capturePhotoOutput.capturePhotoWithSettings(
@@ -459,23 +452,26 @@ private fun BoxScope.RealDeviceCamera(
                 if (cameraConnection != null) {
                     actualOrientation =
                         when (UIDevice.currentDevice.orientation) {
-                            UIDeviceOrientation.UIDeviceOrientationPortrait ->
+                            UIDeviceOrientation.UIDeviceOrientationPortrait -> {
                                 AVCaptureVideoOrientationPortrait
-
-                            UIDeviceOrientation.UIDeviceOrientationLandscapeLeft ->
+                            }
+                            UIDeviceOrientation.UIDeviceOrientationLandscapeLeft -> {
                                 AVCaptureVideoOrientationLandscapeRight
-
-                            UIDeviceOrientation.UIDeviceOrientationLandscapeRight ->
+                            }
+                            UIDeviceOrientation.UIDeviceOrientationLandscapeRight -> {
                                 AVCaptureVideoOrientationLandscapeLeft
-
-                            UIDeviceOrientation.UIDeviceOrientationPortraitUpsideDown ->
+                            }
+                            UIDeviceOrientation.UIDeviceOrientationPortraitUpsideDown -> {
                                 AVCaptureVideoOrientationPortrait
-
-                            else -> cameraConnection.videoOrientation
+                            }
+                            else -> {
+                                cameraConnection.videoOrientation
+                            }
                         }
                     cameraConnection.videoOrientation = actualOrientation
                 }
-                capturePhotoOutput.connectionWithMediaType(AVMediaTypeVideo)
+                capturePhotoOutput
+                    .connectionWithMediaType(AVMediaTypeVideo)
                     ?.videoOrientation = actualOrientation
             }
         }
@@ -567,9 +563,11 @@ private fun RealDeviceCamera(
                 format = mapOf(pair = AVVideoCodecKey to AVVideoCodecTypeJPEG),
             )
         if (camera.position == AVCaptureDevicePositionFront) {
-            capturePhotoOutput.connectionWithMediaType(AVMediaTypeVideo)
+            capturePhotoOutput
+                .connectionWithMediaType(AVMediaTypeVideo)
                 ?.automaticallyAdjustsVideoMirroring = false
-            capturePhotoOutput.connectionWithMediaType(AVMediaTypeVideo)
+            capturePhotoOutput
+                .connectionWithMediaType(AVMediaTypeVideo)
                 ?.videoMirrored = true
         }
         capturePhotoOutput.capturePhotoWithSettings(
@@ -714,36 +712,40 @@ class OrientationListener(
         val cameraConnection = cameraPreviewLayer.connection
         val actualOrientation =
             when (UIDevice.currentDevice.orientation) {
-                UIDeviceOrientation.UIDeviceOrientationPortrait ->
+                UIDeviceOrientation.UIDeviceOrientationPortrait -> {
                     AVCaptureVideoOrientationPortrait
-
-                UIDeviceOrientation.UIDeviceOrientationLandscapeLeft ->
+                }
+                UIDeviceOrientation.UIDeviceOrientationLandscapeLeft -> {
                     AVCaptureVideoOrientationLandscapeRight
-
-                UIDeviceOrientation.UIDeviceOrientationLandscapeRight ->
+                }
+                UIDeviceOrientation.UIDeviceOrientationLandscapeRight -> {
                     AVCaptureVideoOrientationLandscapeLeft
-
-                UIDeviceOrientation.UIDeviceOrientationPortraitUpsideDown ->
+                }
+                UIDeviceOrientation.UIDeviceOrientationPortraitUpsideDown -> {
                     AVCaptureVideoOrientationPortrait
-
-                else -> cameraConnection?.videoOrientation ?: AVCaptureVideoOrientationPortrait
+                }
+                else -> {
+                    cameraConnection?.videoOrientation ?: AVCaptureVideoOrientationPortrait
+                }
             }
         if (cameraConnection != null) {
             cameraConnection.videoOrientation = actualOrientation
         }
-        capturePhotoOutput.connectionWithMediaType(AVMediaTypeVideo)
+        capturePhotoOutput
+            .connectionWithMediaType(AVMediaTypeVideo)
             ?.videoOrientation = actualOrientation
-        videoOutput.connectionWithMediaType(AVMediaTypeVideo)
+        videoOutput
+            .connectionWithMediaType(AVMediaTypeVideo)
             ?.videoOrientation = actualOrientation
     }
 }
 
 class CameraFrameAnalyzerDelegate(
     private val onFrame: ((frame: ByteArray) -> Unit)?,
-) : NSObject(), AVCaptureVideoDataOutputSampleBufferDelegateProtocol {
-
+) : NSObject(),
+    AVCaptureVideoDataOutputSampleBufferDelegateProtocol {
     private var frameCount = 0
-    private val FRAME_SKIP = 10 // Process every 10th frame to reduce load
+    private val frameSkip = 10 // Process every 10th frame to reduce load
 
     @OptIn(ExperimentalForeignApi::class)
     override fun captureOutput(
@@ -755,7 +757,7 @@ class CameraFrameAnalyzerDelegate(
 
         // Skip frames to reduce memory pressure
         frameCount++
-        if (frameCount % FRAME_SKIP != 0) return
+        if (frameCount % frameSkip != 0) return
 
         val pixelBuffer = CMSampleBufferGetImageBuffer(didOutputSampleBuffer) ?: return
 
@@ -780,7 +782,10 @@ class CameraFrameAnalyzerDelegate(
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun scaleImage(image: UIImage, maxDimension: Double): UIImage {
+    private fun scaleImage(
+        image: UIImage,
+        maxDimension: Double,
+    ): UIImage {
         val size = image.size
         val width = size.useContents { width }
         val height = size.useContents { height }
@@ -798,10 +803,10 @@ class CameraFrameAnalyzerDelegate(
         UIGraphicsBeginImageContextWithOptions(
             platform.CoreGraphics.CGSizeMake(newWidth, newHeight),
             false,
-            1.0
+            1.0,
         )
         image.drawInRect(
-            CGRectMake(0.0, 0.0, newWidth, newHeight)
+            CGRectMake(0.0, 0.0, newWidth, newHeight),
         )
         val scaledImage = UIGraphicsGetImageFromCurrentImageContext()
         UIGraphicsEndImageContext()
@@ -810,11 +815,11 @@ class CameraFrameAnalyzerDelegate(
     }
 }
 
-
 class PhotoCaptureDelegate(
     private val onCaptureEnd: () -> Unit,
     private val onCapture: (byteArray: ByteArray?) -> Unit,
-) : NSObject(), AVCapturePhotoCaptureDelegateProtocol {
+) : NSObject(),
+    AVCapturePhotoCaptureDelegateProtocol {
     @OptIn(ExperimentalForeignApi::class)
     override fun captureOutput(
         output: AVCapturePhotoOutput,
@@ -857,7 +862,10 @@ class PhotoCaptureDelegate(
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun scaleImageIfNeeded(image: UIImage, maxDimension: Double): UIImage {
+    private fun scaleImageIfNeeded(
+        image: UIImage,
+        maxDimension: Double,
+    ): UIImage {
         val size = image.size
         val width = size.useContents { width }
         val height = size.useContents { height }
@@ -875,10 +883,10 @@ class PhotoCaptureDelegate(
         UIGraphicsBeginImageContextWithOptions(
             platform.CoreGraphics.CGSizeMake(newWidth, newHeight),
             false,
-            1.0 // Use 1.0 scale instead of device scale to save memory
+            1.0, // Use 1.0 scale instead of device scale to save memory
         )
         image.drawInRect(
-            CGRectMake(0.0, 0.0, newWidth, newHeight)
+            CGRectMake(0.0, 0.0, newWidth, newHeight),
         )
         val scaledImage = UIGraphicsGetImageFromCurrentImageContext()
         UIGraphicsEndImageContext()

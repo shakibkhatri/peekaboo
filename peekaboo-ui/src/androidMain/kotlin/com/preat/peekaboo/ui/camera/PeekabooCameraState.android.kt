@@ -62,8 +62,8 @@ actual class PeekabooCameraState(
         fun saver(
             onFrame: ((frame: ByteArray) -> Unit)?,
             onCapture: (ByteArray?) -> Unit,
-        ): Saver<PeekabooCameraState, Int> {
-            return Saver(
+        ): Saver<PeekabooCameraState, Int> =
+            Saver(
                 save = {
                     it.cameraMode.id()
                 },
@@ -75,7 +75,6 @@ actual class PeekabooCameraState(
                     )
                 },
             )
-        }
     }
 }
 
@@ -84,10 +83,9 @@ actual fun rememberPeekabooCameraState(
     initialCameraMode: CameraMode,
     onFrame: ((frame: ByteArray) -> Unit)?,
     onCapture: (ByteArray?) -> Unit,
-): PeekabooCameraState {
-    return rememberSaveable(
+): PeekabooCameraState =
+    rememberSaveable(
         saver = PeekabooCameraState.saver(onFrame, onCapture),
     ) { PeekabooCameraState(initialCameraMode, onFrame, onCapture) }.apply {
         this.onCapture = onCapture
     }
-}

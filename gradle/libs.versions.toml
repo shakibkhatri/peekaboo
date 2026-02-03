@@ -11,6 +11,7 @@ components-resources = "1.9.3"
 androidx-activityCompose = "1.12.3"
 androidx-lifecycleViewmodelCompose = "2.10.0"
 androidx-annotation = "1.9.1"
+materialIconsExtended = "1.7.3"
 nexus-publish = "2.0.0"
 spotless = "8.2.1"
 ktlint = "1.0.1"
@@ -42,6 +43,7 @@ compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview"
 compose-foundation = { module = "androidx.compose.foundation:foundation", version.ref = "compose-foundation" }
 compose-material3 = { module = "androidx.compose.material3:material3", version.ref = "compose-material3" }
 components-resources = { group = "org.jetbrains.compose.components", name = "components-resources", version.ref = "compose"}
+material-icons-extended = { module = "org.jetbrains.compose.material:material-icons-extended", version.ref = "materialIconsExtended" }
 nexus-publish = { module = "io.github.gradle-nexus.publish-plugin:io.github.gradle-nexus.publish-plugin.gradle.plugin", version.ref = "nexus-publish" }
 core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "core-ktx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }

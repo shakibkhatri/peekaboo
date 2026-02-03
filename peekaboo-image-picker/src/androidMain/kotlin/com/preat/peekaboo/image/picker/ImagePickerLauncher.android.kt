@@ -31,9 +31,9 @@ actual fun rememberImagePickerLauncher(
     resizeOptions: ResizeOptions,
     filterOptions: FilterOptions,
     onResult: (List<ByteArray>) -> Unit,
-): ImagePickerLauncher {
-    return when (selectionMode) {
-        SelectionMode.Single ->
+): ImagePickerLauncher =
+    when (selectionMode) {
+        SelectionMode.Single -> {
             pickSingleImage(
                 coroutineScope = scope,
                 selectionMode = selectionMode,
@@ -41,8 +41,8 @@ actual fun rememberImagePickerLauncher(
                 filterOptions = filterOptions,
                 onResult = onResult,
             )
-
-        is SelectionMode.Multiple ->
+        }
+        is SelectionMode.Multiple -> {
             pickMultipleImages(
                 coroutineScope = scope,
                 selectionMode = selectionMode,
@@ -50,8 +50,8 @@ actual fun rememberImagePickerLauncher(
                 filterOptions = filterOptions,
                 onResult = onResult,
             )
+        }
     }
-}
 
 @Composable
 private fun pickSingleImage(
